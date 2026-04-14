@@ -146,6 +146,7 @@ readonly TTI_BVC=21
 
 readonly TTI_FUNC_OFETCH=5
 readonly TTI_FUNC_OCLOSE=8
+readonly TTI_FUNC_OLOGOFF=9
 readonly TTI_FUNC_OCOMMIT=14
 readonly TTI_FUNC_OROLLBACK=15
 readonly TTI_FUNC_OALL8=94
@@ -1481,6 +1482,15 @@ tti_rollback() {
     _tti_simple_rpc
 }
 
+tti_logoff() {
+    SEQ_NUM=$((SEQ_NUM + 1))
+    marshal_ub1 $TTI_FUN
+    marshal_ub1 $TTI_FUNC_OLOGOFF
+    marshal_ub1 $((SEQ_NUM & 0xFF))
+    tns_flush
+    _tti_simple_rpc
+}
+
 _tti_simple_rpc() {
     while true; do
         tns_read_byte || return 1
@@ -1992,6 +2002,7 @@ do_connect() {
 
 do_disconnect() {
     if (( CONNECTED )); then
+        tti_logoff 2>/dev/null
         sock_close
         CONNECTED=0
         echo "Disconnected."
